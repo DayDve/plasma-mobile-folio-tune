@@ -31,7 +31,7 @@ jobs:
       - name: Build package
         run: |
           docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src build \
-            packaging/make-deb.sh "${{ steps.v.outputs.version }}"
+            sh -c 'packaging/make-deb.sh "$1" && packaging/make-greeter-deb.sh "$1"' sh "${{ steps.v.outputs.version }}"
 
       - name: Release
         env:

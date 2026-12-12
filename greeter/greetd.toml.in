@@ -1,0 +1,9 @@
+[general]
+service = "plasma-mobile-greeter"
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-greeter-session"
+user = "_greetd"

@@ -1,0 +1,110 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DayDve <daydve@smbit.pro>
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# What greetd runs: KWin with the greeter inside. If the greeter does not come up,
+# or ends without starting a session, the previous greeter (or a text login) takes over.
+
+GREETER=${GREETER:-@GREETER@}
+FALLBACK=${FALLBACK:-/usr/libexec/phrog-greetd-session}
+READY_TIMEOUT=${READY_TIMEOUT:-40}
+
+# greetd drops the greeter's output
+if [ -z "$GREETER_NO_LOG" ] && command -v systemd-cat >/dev/null; then
+    export GREETER_NO_LOG=1
+    exec systemd-cat --identifier=plasma-mobile-greeter "$0" "$@"
+fi
+
+# Not dbus-run-session: it would sit between greetd and this script and not pass
+# on the request to stop
+bus=
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    bus=$(dbus-daemon --session --fork --print-address=1 --print-pid=1)
+    DBUS_SESSION_BUS_ADDRESS=$(printf '%s\n' "$bus" | sed -n 1p)
+    bus=$(printf '%s\n' "$bus" | sed -n 2p)
+    export DBUS_SESSION_BUS_ADDRESS
+fi
+
+fallback() {
+    echo "greeter: $1, falling back"
+    "$GREETER" --cancel
+    if [ -x "$FALLBACK" ]; then
+        exec "$FALLBACK"
+    fi
+    exec /usr/sbin/agreety --cmd /bin/sh
+}
+
+# The only person who can log in. With several there is something to choose from,
+# which this screen does not do.
+users=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }')
+if [ "$(printf '%s\n' "$users" | grep -c .)" != 1 ]; then
+    fallback "not exactly one user"
+fi
+home=$(getent passwd "$users" | cut -d: -f6)
+export GREETER_USER=$users GREETER_USER_HOME=$home
+
+STATE=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/plasma-mobile-greeter.XXXXXX") || fallback "no runtime directory"
+export GREETER_STATE=$STATE
+
+# The same scale and rotation as in the session, when the file can be read
+CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
+mkdir -p "$CONFIG"
+if [ -r "$home/.config/kwinoutputconfig.json" ]; then
+    cp "$home/.config/kwinoutputconfig.json" "$CONFIG/kwinoutputconfig.json" 2>/dev/null
+fi
+
+# The user's language and formats, when none is set for the whole system
+if [ -z "$LANG" ] && [ -r "$home/.config/plasma-localerc" ]; then
+    while IFS='=' read -r key value; do
+        case $key in
+        LANG | LANGUAGE | LC_[A-Z]*) export "$key=$value" ;;
+        esac
+    done < "$home/.config/plasma-localerc"
+fi
+
+# The user's keyboard layouts, and always a Latin one: passwords are mostly that
+layouts=$(sed -n 's/^enabledLocales=//p' "$home/.config/plasmakeyboardrc" 2>/dev/null | head -1)
+[ -n "$layouts" ] || layouts=${LANG%%.*}
+layouts=$(printf '%s\n' "$layouts" | tr ',' '\n' | grep -E '^[a-z]+_[A-Z]+$' | grep -vx en_US | paste -sd, -)
+printf '[General]\nenabledLocales=en_US%s\n' "${layouts:+,$layouts}" > "$CONFIG/plasmakeyboardrc"
+
+export XDG_CONFIG_DIRS=/usr/share/plasma-mobile-greeter/xdg:/etc/xdg
+export XDG_CURRENT_DESKTOP=KDE
+export QT_QPA_PLATFORMTHEME=KDE
+export QT_QUICK_CONTROLS_STYLE=org.kde.breeze
+export QT_QUICK_CONTROLS_MOBILE=true
+export QT_ENABLE_GLYPH_CACHE_WORKAROUND=1
+export QT_NO_XDG_DESKTOP_PORTAL=1
+export PLASMA_PLATFORM=phone:handset
+
+kwin_wayland --no-lockscreen --no-global-shortcuts --no-kactivities --locale1 \
+    --inputmethod plasma-keyboard $KWIN_ARGS --exit-with-session "$GREETER" &
+pid=$!
+
+(
+    n=0
+    while [ $n -lt "$READY_TIMEOUT" ]; do
+        [ -e "$STATE/ready" ] && exit 0
+        kill -0 $pid 2>/dev/null || exit 0
+        sleep 1
+        n=$((n + 1))
+    done
+    echo "greeter: nothing on the screen after $READY_TIMEOUT s"
+    kill $pid
+    sleep 5
+    kill -9 $pid 2>/dev/null
+) &
+
+stop=
+trap 'stop=1; kill $pid 2>/dev/null' TERM INT HUP
+wait $pid
+while kill -0 $pid 2>/dev/null; do wait $pid; done
+
+done=
+[ -e "$STATE/started" ] && done=1
+rm -rf "$STATE"
+if [ -n "$done$stop" ]; then
+    [ -n "$bus" ] && kill "$bus"
+    exit 0
+fi
+fallback "no session was started"
