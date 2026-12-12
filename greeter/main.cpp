@@ -33,11 +33,11 @@ static void mark(const char *name)
 }
 
 // An image of the wallpaper: the lock screen's own one, or the default
-static QUrl wallpaper(const QString &home)
+static QUrl wallpaper(const QString &settings)
 {
     QString path;
-    if (!home.isEmpty()) {
-        const KConfig config(home + u"/.config/kscreenlockerrc"_s, KConfig::SimpleConfig);
+    if (!settings.isEmpty()) {
+        const KConfig config(settings + u"/kscreenlockerrc"_s, KConfig::SimpleConfig);
         const QString image =
             config.group(u"Greeter"_s).group(u"Wallpaper"_s).group(u"org.kde.image"_s).group(u"General"_s).readEntry("Image", QString());
         path = QUrl(image).isLocalFile() ? QUrl(image).toLocalFile() : image;
@@ -73,7 +73,7 @@ int main(int argc, char **argv)
     }
 
     const QString user = qEnvironmentVariable("GREETER_USER");
-    const QString home = qEnvironmentVariable("GREETER_USER_HOME");
+    const QString settings = qEnvironmentVariable("GREETER_SETTINGS");
 
     QGuiApplication app(argc, argv);
     app.setApplicationName(u"plasma-mobile-greeter"_s);
@@ -106,7 +106,7 @@ int main(int argc, char **argv)
     KLocalization::setupLocalizedContext(&engine);
     engine.rootContext()->setContextProperty(u"greetd"_s, &client);
     engine.rootContext()->setContextProperty(u"lockScreenDir"_s, QUrl::fromLocalFile(s_lockScreen));
-    engine.rootContext()->setContextProperty(u"wallpaperImage"_s, wallpaper(home));
+    engine.rootContext()->setContextProperty(u"wallpaperImage"_s, wallpaper(settings));
     engine.load(QUrl(u"qrc:/Greeter.qml"_s));
 
     auto window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());

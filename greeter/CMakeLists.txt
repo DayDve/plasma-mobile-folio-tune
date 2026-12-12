@@ -25,9 +25,10 @@ install(TARGETS plasma-mobile-greeter DESTINATION ${KDE_INSTALL_FULL_LIBEXECDIR}
 
 set(GREETER ${KDE_INSTALL_FULL_LIBEXECDIR}/plasma-mobile-greeter)
 configure_file(plasma-mobile-greeter-session.in plasma-mobile-greeter-session @ONLY)
+configure_file(plasma-mobile-greeter.conf.in plasma-mobile-greeter.conf @ONLY)
 configure_file(greetd.toml.in plasma-mobile-greeter.toml @ONLY)
-install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-greeter-session DESTINATION ${KDE_INSTALL_FULL_LIBEXECDIR})
+install(PROGRAMS plasma-mobile-greeter-settings ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-greeter-session DESTINATION ${KDE_INSTALL_FULL_LIBEXECDIR})
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-greeter.toml DESTINATION /etc/greetd)
 install(FILES kwinrc DESTINATION ${KDE_INSTALL_FULL_DATADIR}/plasma-mobile-greeter/xdg)
 install(FILES plasma-mobile-greeter.pam DESTINATION /etc/pam.d RENAME plasma-mobile-greeter)
-install(FILES plasma-mobile-greeter.conf DESTINATION /usr/lib/systemd/system/greetd.service.d)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-greeter.conf DESTINATION /usr/lib/systemd/system/greetd.service.d)

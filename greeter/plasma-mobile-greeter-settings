@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DayDve <daydve@smbit.pro>
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Runs as root before greetd: copies the few settings of the user that the login screen
+# follows (scale, language, keyboard layouts, wallpaper) to where the greeter can read
+# them, as it cannot open the user's own files. They are read with the user's rights.
+
+DIR=/run/plasma-mobile-greeter
+GROUP=$(id -gn _greetd) || exit 0
+
+rm -rf "$DIR"
+install -d -m 750 -g "$GROUP" "$DIR" || exit 0
+
+users=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }')
+[ "$(printf '%s\n' "$users" | grep -c .)" = 1 ] || exit 0
+home=$(getent passwd "$users" | cut -d: -f6)
+
+for file in kwinoutputconfig.json plasma-localerc plasmakeyboardrc kscreenlockerrc; do
+    if timeout 5 runuser -u "$users" -- head -c 262144 "$home/.config/$file" > "$DIR/$file" 2>/dev/null; then
+        chgrp "$GROUP" "$DIR/$file"
+        chmod 640 "$DIR/$file"
+    else
+        rm -f "$DIR/$file"
+    fi
+done
+exit 0

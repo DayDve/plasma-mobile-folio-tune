@@ -1,4 +1,5 @@
 # Sorts after phrog.conf, so this one wins while the package is installed.
 [Service]
+ExecStartPre=-@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-greeter-settings
 ExecStart=
 ExecStart=greetd --config /etc/greetd/plasma-mobile-greeter.toml

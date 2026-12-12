@@ -7,6 +7,8 @@
 
 GREETER=${GREETER:-@GREETER@}
 FALLBACK=${FALLBACK:-/usr/libexec/phrog-greetd-session}
+# put there by plasma-mobile-greeter-settings
+export GREETER_SETTINGS=${GREETER_SETTINGS:-/run/plasma-mobile-greeter}
 READY_TIMEOUT=${READY_TIMEOUT:-40}
 
 # greetd drops the greeter's output
@@ -40,30 +42,29 @@ users=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|fal
 if [ "$(printf '%s\n' "$users" | grep -c .)" != 1 ]; then
     fallback "not exactly one user"
 fi
-home=$(getent passwd "$users" | cut -d: -f6)
-export GREETER_USER=$users GREETER_USER_HOME=$home
+export GREETER_USER=$users
 
 STATE=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/plasma-mobile-greeter.XXXXXX") || fallback "no runtime directory"
 export GREETER_STATE=$STATE
 
-# The same scale and rotation as in the session, when the file can be read
+# The same scale and rotation as in the session
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 mkdir -p "$CONFIG"
-if [ -r "$home/.config/kwinoutputconfig.json" ]; then
-    cp "$home/.config/kwinoutputconfig.json" "$CONFIG/kwinoutputconfig.json" 2>/dev/null
+if [ -r "$GREETER_SETTINGS/kwinoutputconfig.json" ]; then
+    cp "$GREETER_SETTINGS/kwinoutputconfig.json" "$CONFIG/kwinoutputconfig.json" 2>/dev/null
 fi
 
 # The user's language and formats, when none is set for the whole system
-if [ -z "$LANG" ] && [ -r "$home/.config/plasma-localerc" ]; then
+if [ -z "$LANG" ] && [ -r "$GREETER_SETTINGS/plasma-localerc" ]; then
     while IFS='=' read -r key value; do
         case $key in
         LANG | LANGUAGE | LC_[A-Z]*) export "$key=$value" ;;
         esac
-    done < "$home/.config/plasma-localerc"
+    done < "$GREETER_SETTINGS/plasma-localerc"
 fi
 
 # The user's keyboard layouts, and always a Latin one: passwords are mostly that
-layouts=$(sed -n 's/^enabledLocales=//p' "$home/.config/plasmakeyboardrc" 2>/dev/null | head -1)
+layouts=$(sed -n 's/^enabledLocales=//p' "$GREETER_SETTINGS/plasmakeyboardrc" 2>/dev/null | head -1)
 [ -n "$layouts" ] || layouts=${LANG%%.*}
 layouts=$(printf '%s\n' "$layouts" | tr ',' '\n' | grep -E '^[a-z]+_[A-Z]+$' | grep -vx en_US | paste -sd, -)
 printf '[General]\nenabledLocales=en_US%s\n' "${layouts:+,$layouts}" > "$CONFIG/plasmakeyboardrc"
