@@ -12,7 +12,8 @@
 #     put ahead of the system one by QT_PLUGIN_PATH from the same file;
 #   - the convergentwindows KWin script and the mobiletaskswitcher effect with
 #     floating windows, in /usr/share/plasma-mobile-folio-tune/kwin, put ahead of
-#     the system ones by XDG_DATA_DIRS from the same file.
+#     the system ones by XDG_DATA_DIRS from the same file;
+#   - the hotspot tile, the same way.
 # Both override parts of plasma-mobile and must match it exactly, so the
 # package depends on that upstream version.
 set -eu
@@ -89,6 +90,10 @@ DATA=/usr/share/$NAME
 mkdir -p "$PKG$DATA/kwin/scripts" "$PKG$DATA/kwin/effects"
 cp -r "$ROOT/kwin/scripts/convergentwindows" "$PKG$DATA/kwin/scripts/"
 cp -r "$ROOT/kwin/mobiletaskswitcher/package" "$PKG$DATA/kwin/effects/mobiletaskswitcher"
+
+# Hotspot tile: needs the Hotspot singleton of the mobileshell module above
+mkdir -p "$PKG$DATA/plasma/quicksettings"
+cp -r "$ROOT/quicksettings/hotspot" "$PKG$DATA/plasma/quicksettings/org.kde.plasma.quicksetting.hotspot"
 
 mkdir -p "$PKG/etc/xdg/plasma-workspace/env"
 cat > "$PKG/etc/xdg/plasma-workspace/env/$NAME.sh" <<EOF

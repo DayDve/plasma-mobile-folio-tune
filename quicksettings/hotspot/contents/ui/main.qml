@@ -18,9 +18,9 @@ QS.QuickSetting {
     settingsCommand: "plasma-open-settings kcm_mobile_hotspot"
     function toggle() {
         if (!enabled) {
-            MobileShell.NetworkInfo.handler.createHotspot();
+            MobileShell.Hotspot.start();
         } else {
-            MobileShell.NetworkInfo.handler.stopHotspot();
+            MobileShell.Hotspot.stop();
         }
     }
 }

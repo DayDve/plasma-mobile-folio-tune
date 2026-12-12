@@ -5,6 +5,8 @@ ecm_add_qml_module(mobileshellplugin URI org.kde.plasma.private.mobileshell GENE
 
 set(mobileshellplugin_SRCS
     shellutil.cpp
+    hotspot.cpp
+    hotspot.h
     components/direction.cpp
     components/direction.h
     components/swipearea.cpp
