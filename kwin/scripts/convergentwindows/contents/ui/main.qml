@@ -26,10 +26,16 @@ Loader {
         return window.normalWindow && window.resourceClass !== "";
     }
 
+    // Floating is marked by "skip pager" alone. The logout greeter and the splash set it
+    // too, together with "skip taskbar" and "skip switcher": those are not floating.
+    function isFloating(window) {
+        return window.skipPager && !window.skipTaskbar && !window.skipSwitcher;
+    }
+
     // The active floating window: it gets the handles below.
     readonly property var floatingWindow: {
         const window = KWinComponents.Workspace.activeWindow;
-        if (!window || !root.isAppWindow(window) || !window.skipPager || window.fullScreen || window.minimized
+        if (!window || !root.isAppWindow(window) || !root.isFloating(window) || window.fullScreen || window.minimized
                 || ShellSettings.Settings.convergenceModeEnabled) {
             return null;
         }
@@ -419,7 +425,7 @@ Loader {
 
     function watchFloating(window) {
         window.skipPagerChanged.connect(() => {
-            if (window.skipPager) {
+            if (root.isFloating(window)) {
                 root.makeFloating(window);
             } else {
                 window.keepAbove = false;
@@ -429,7 +435,7 @@ Loader {
         window.minimizedChanged.connect(() => {
             if (!window.minimized) {
                 root.removeMini(window);
-            } else if (window.skipPager && window.keepAbove && root.miniWindows.indexOf(window) < 0) {
+            } else if (root.isFloating(window) && window.keepAbove && root.miniWindows.indexOf(window) < 0) {
                 // a pinned window stays when the home button minimizes everything
                 window.minimized = false;
             }
@@ -459,7 +465,7 @@ Loader {
 
         if (ShellSettings.Settings.convergenceModeEnabled) {
             window.noBorder = false;
-        } else if (window.skipPager) {
+        } else if (root.isFloating(window)) {
             // floating: keep the place given by makeFloating(), and a title bar to tell
             // the window from what is below it
             window.noBorder = false;
@@ -560,7 +566,7 @@ Loader {
                 if (root.isAppWindow(windows[i])) {
                     root.run(windows[i]);
                     // the old place may be off the new screen
-                    if (windows[i].skipPager) {
+                    if (root.isFloating(windows[i])) {
                         root.makeFloating(windows[i]);
                     }
                 }
