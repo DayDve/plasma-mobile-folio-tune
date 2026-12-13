@@ -5,10 +5,10 @@
 -auth        optional        pam_kwallet5.so
 
 @include common-account
+# A splash instead of a black screen until the session's KWin starts. Before
+# common-session: pam_systemd there waits about 3 s for the user's service manager.
+-session     optional        pam_exec.so type=open_session quiet /usr/bin/systemctl start --no-block plasma-mobile-login-splash.service
 @include common-session
 
 -session     optional        pam_gnome_keyring.so auto_start
 -session     optional        pam_kwallet5.so auto_start
-
-# a splash instead of a black screen until the session's KWin starts
--session     optional        pam_exec.so type=open_session quiet /usr/bin/systemctl start --no-block plasma-mobile-login-splash.service
