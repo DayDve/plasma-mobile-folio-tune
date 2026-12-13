@@ -2,7 +2,9 @@
 service = "plasma-mobile-greeter"
 
 [terminal]
-vt = 7
+# The console of the boot splash: a switch to another one shows an empty console
+# until KWin is up
+vt = 1
 
 [default_session]
 command = "@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-greeter-session"

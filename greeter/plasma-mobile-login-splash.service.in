@@ -2,6 +2,8 @@
 Description=Boot splash while the Plasma Mobile session starts
 ConditionPathExists=/usr/sbin/plymouthd
 DefaultDependencies=no
+# At boot: after the boot splash is up, and before plymouth-quit would end it
+After=plymouth-start.service systemd-user-sessions.service
 
 [Service]
 Type=simple

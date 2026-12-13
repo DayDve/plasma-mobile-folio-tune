@@ -1,4 +1,12 @@
 # Sorts after phrog.conf, so this one wins while the package is installed.
+[Unit]
+# On the first console, see plasma-mobile-greeter.toml
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+# The boot splash goes on until the greeter is up, instead of plymouth-quit ending it
+Wants=plasma-mobile-login-splash.service
+After=plasma-mobile-login-splash.service
+
 [Service]
 ExecStartPre=-@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-greeter-settings
 ExecStart=

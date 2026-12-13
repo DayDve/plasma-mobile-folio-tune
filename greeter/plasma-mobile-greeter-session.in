@@ -78,6 +78,9 @@ export QT_ENABLE_GLYPH_CACHE_WORKAROUND=1
 export QT_NO_XDG_DESKTOP_PORTAL=1
 export PLASMA_PLATFORM=phone:handset
 
+# the boot splash holds the screen
+@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-login-splash quit
+
 kwin_wayland --no-lockscreen --no-global-shortcuts --no-kactivities --locale1 \
     --inputmethod plasma-keyboard $KWIN_ARGS --exit-with-session "$GREETER" &
 pid=$!

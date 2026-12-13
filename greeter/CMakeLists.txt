@@ -37,3 +37,5 @@ install(FILES plasma-mobile-greeter.pam DESTINATION /etc/pam.d RENAME plasma-mob
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-greeter.conf DESTINATION /usr/lib/systemd/system/greetd.service.d)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-login-splash.service DESTINATION /usr/lib/systemd/system)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/plasma-mobile-login-splash.conf DESTINATION /usr/lib/systemd/user/plasma-kwin_wayland.service.d)
+install(FILES plymouth-quit-greeter.conf DESTINATION /usr/lib/systemd/system/plymouth-quit.service.d RENAME plasma-mobile-greeter.conf)
+install(FILES plymouth-quit-greeter.conf DESTINATION /usr/lib/systemd/system/plymouth-quit-wait.service.d RENAME plasma-mobile-greeter.conf)
