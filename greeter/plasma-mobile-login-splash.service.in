@@ -6,7 +6,9 @@ DefaultDependencies=no
 After=plymouth-start.service systemd-user-sessions.service
 
 [Service]
-Type=simple
+# exec, not simple: plymouth-quit checks for the runtime directory, which is
+# made in the child, so "started" must wait for it
+Type=exec
 ExecStart=@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-login-splash start
 # the session (a user, not root) leaves a file here to make it quit
 RuntimeDirectory=plasma-mobile-login-splash
