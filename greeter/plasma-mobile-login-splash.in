@@ -1,0 +1,49 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DayDve <daydve@smbit.pro>
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# The boot splash between the PIN and the desktop, instead of a black screen while
+# Plasma starts.
+#   start: the system service, started from PAM when greetd opens the session (root)
+#   quit:  the session's KWin, before it starts: it cannot take the screen from plymouthd
+
+DIR=/run/plasma-mobile-login-splash
+TIMEOUT=${TIMEOUT:-30}
+
+case $1 in
+start)
+    command -v plymouthd >/dev/null || exit 0
+    # already up: the boot splash, a shutdown
+    if plymouth --ping 2>/dev/null; then
+        exit 0
+    fi
+    # the console of the session: greetd has switched to it
+    vt=$(cat /sys/class/tty/tty0/active)
+    # --graphical-boot: the splash and not text, also with a serial console
+    plymouthd --mode=boot --graphical-boot --no-boot-log --tty="$vt" --pid-file="$DIR/pid" || exit 0
+    plymouth show-splash
+    # KWin asks to quit; without KWin the screen must not stay taken
+    i=0
+    while [ ! -e "$DIR/quit" ] && [ "$i" -lt $((TIMEOUT * 10)) ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    # the last frame stays until KWin draws its first one
+    plymouth quit --retain-splash
+    ;;
+quit)
+    [ -d "$DIR" ] || exit 0
+    touch "$DIR/quit" 2>/dev/null || exit 0
+    # the directory goes when the service stops, after plymouthd let go of the screen
+    i=0
+    while [ -d "$DIR" ] && [ "$i" -lt 50 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    ;;
+*)
+    echo "usage: $0 start|quit" >&2
+    exit 1
+    ;;
+esac
+exit 0

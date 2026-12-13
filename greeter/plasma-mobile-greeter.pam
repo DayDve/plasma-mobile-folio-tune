@@ -9,3 +9,6 @@
 
 -session     optional        pam_gnome_keyring.so auto_start
 -session     optional        pam_kwallet5.so auto_start
+
+# a splash instead of a black screen until the session's KWin starts
+-session     optional        pam_exec.so type=open_session quiet /usr/bin/systemctl start --no-block plasma-mobile-login-splash.service

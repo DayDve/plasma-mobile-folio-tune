@@ -1,0 +1,3 @@
+# The login splash holds the screen: let it go before KWin starts.
+[Service]
+ExecStartPre=-@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-login-splash quit

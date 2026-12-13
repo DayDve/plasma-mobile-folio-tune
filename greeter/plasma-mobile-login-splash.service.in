@@ -1,0 +1,12 @@
+[Unit]
+Description=Boot splash while the Plasma Mobile session starts
+ConditionPathExists=/usr/sbin/plymouthd
+DefaultDependencies=no
+
+[Service]
+Type=simple
+ExecStart=@KDE_INSTALL_FULL_LIBEXECDIR@/plasma-mobile-login-splash start
+# the session (a user, not root) leaves a file here to make it quit
+RuntimeDirectory=plasma-mobile-login-splash
+RuntimeDirectoryMode=1777
+TimeoutStopSec=5
