@@ -87,7 +87,13 @@ int main(int argc, char **argv)
         return 1;
     }
     const KDesktopFile session(desktopFile);
-    const QStringList command = QProcess::splitCommand(session.desktopGroup().readEntry("Exec"));
+    QStringList command = QProcess::splitCommand(session.desktopGroup().readEntry("Exec"));
+    // greetd hands the session the VT as stdout and stderr: whatever the session prints
+    // before its compositor starts ends up on screen as console text. Send it to the journal.
+    const QString systemdCat = QStandardPaths::findExecutable(u"systemd-cat"_s);
+    if (!systemdCat.isEmpty()) {
+        command = QStringList{systemdCat, u"--identifier=plasma-mobile-session"_s} + command;
+    }
     const QStringList environment{
         u"XDG_SESSION_TYPE=wayland"_s,
         u"XDG_SESSION_DESKTOP="_s + name,
